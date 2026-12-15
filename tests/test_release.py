@@ -206,6 +206,76 @@ class ReleaseTests(unittest.TestCase):
         updated, _ = fit_temperature(rows)
         self.assertEqual(baseline["temperature"], updated["temperature"])
 
+    def test_sage_attention_policy_and_extended_codebook(self):
+        import torch
+
+        from src.inputs.schema import ANSWER_SYMBOLS, build_codebook
+        from src.model.attention_policy import (
+            KEY,
+            apply_hf_attention_policy,
+            checkpoint_attention_policy,
+            save_attention_policy,
+        )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            ckpt = Path(tmp)
+            cfg = {
+                "model_type": "qwen3_5",
+                "text_config": {
+                    "num_hidden_layers": 4,
+                    "layer_types": ["linear_attention", "linear_attention", "linear_attention", "full_attention"],
+                },
+            }
+            (ckpt / "config.json").write_text(json.dumps(cfg))
+            self.assertEqual(checkpoint_attention_policy(ckpt), ("causal", None))
+
+            save_attention_policy(ckpt, "noncausal_full_attention")
+            saved = json.loads((ckpt / "config.json").read_text())
+            self.assertIn(KEY, saved)
+            self.assertEqual(checkpoint_attention_policy(ckpt), ("noncausal_full_attention", 1))
+
+            captured = {}
+
+            class DummySelfAttn(torch.nn.Module):
+                def __init__(self):
+                    super().__init__()
+                    self.is_causal = True
+
+                def forward(self, hidden_states, position_embeddings=None, attention_mask=None, **kwargs):
+                    captured["attention_mask"] = attention_mask
+                    captured["is_causal"] = kwargs.get("is_causal", self.is_causal)
+                    return hidden_states, None
+
+            layers = [
+                SimpleNamespace(block_type="linear_attention"),
+                SimpleNamespace(block_type="linear_attention"),
+                SimpleNamespace(block_type="linear_attention"),
+                SimpleNamespace(block_type="full_attention", self_attn=DummySelfAttn()),
+            ]
+            dummy_model = SimpleNamespace(model=SimpleNamespace(language_model=SimpleNamespace(layers=layers)))
+            mode, patched = apply_hf_attention_policy(dummy_model, ckpt)
+            self.assertEqual((mode, patched), ("noncausal_full_attention", 1))
+            self.assertFalse(layers[3].self_attn.is_causal)
+            layers[3].self_attn(torch.zeros(1, 4, 8), attention_mask=torch.ones(1, 1, 4, 4))
+            self.assertIsNone(captured["attention_mask"])
+            self.assertFalse(captured["is_causal"])
+
+        class DummyTokenizer:
+            def encode(self, text, add_special_tokens=False):
+                return [ord(text)] if len(text) == 1 else [1, 2]
+
+        symbols, ids = build_codebook(DummyTokenizer(), capacity=100)
+        self.assertEqual(len(symbols), 100)
+        self.assertEqual(len(set(ids)), 100)
+        self.assertEqual("".join(symbols[:62]), ANSWER_SYMBOLS)
+        row = {
+            "state": "pick one",
+            "questions": {"q": {"type": "choice", "criteria": {f"opt_{i}": str(i) for i in range(80)}}},
+            "targets": {"q": {"label": "opt_79"}},
+        }
+        compiled = compile_row(row, answer_symbols=symbols)
+        self.assertEqual(compiled.targets["q"], symbols[79])
+
 
 if __name__ == "__main__":
     unittest.main()

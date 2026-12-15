@@ -1,5 +1,6 @@
 # Native HF backend; use a separate environment from XTuner.
 torch==2.9.1
+torchvision==0.24.1
 transformers==5.14.1
 safetensors>=0.4,<1
 Pillow>=10,<13

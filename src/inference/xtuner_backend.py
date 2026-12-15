@@ -9,27 +9,45 @@ from transformers import AutoTokenizer
 from xtuner.v1.data_proto import SequenceContext
 
 from src.inputs.masked import (
+    CODEBOOK_CAPACITY,
     DECISION_TOKEN,
     MaskedOpenaiTokenizeFunction,
     MaskedQwen3VLTokenizeFunction,
+    build_codebook,
     compile_row,
 )
+from src.model.attention_policy import checkpoint_attention_policy
 from src.model.size_config import decision_config_from_hf
 
 
 class XTunerBackend:
-    def __init__(self, checkpoint, processor_path=None, media_root="", max_length=8192, **kwargs):
+    def __init__(
+        self,
+        checkpoint,
+        processor_path=None,
+        media_root="",
+        max_length=32768,
+        max_pixels=None,
+        capacity=CODEBOOK_CAPACITY,
+        **kwargs,
+    ):
         os.environ["XTUNER_HF_IMPL"] = "1"
         checkpoint = Path(checkpoint).resolve()
         self.checkpoint = str(checkpoint)
         self.tokenizer = AutoTokenizer.from_pretrained(checkpoint, local_files_only=True)
-        if DECISION_TOKEN not in self.tokenizer.get_added_vocab():
-            raise ValueError("Checkpoint must include its trained decision tokenizer")
-        self.marker_id = self.tokenizer.convert_tokens_to_ids(DECISION_TOKEN)
+        marker_id = self.tokenizer.convert_tokens_to_ids(DECISION_TOKEN)
+        if marker_id is None or marker_id == self.tokenizer.unk_token_id:
+            raise ValueError("Checkpoint must include its trained <decision> marker token")
+        self.marker_id = int(marker_id)
+        self.symbols, self.code_ids = build_codebook(self.tokenizer, int(capacity))
+        self.symbol_to_id = dict(zip(self.symbols, self.code_ids))
+        self.attention_mode, _ = checkpoint_attention_policy(checkpoint)
+
         self.text_fn = MaskedOpenaiTokenizeFunction(
             self.tokenizer,
             chat_template="qwen3.5-vl",
             max_length=max_length,
+            capacity=int(capacity),
         )
         self.image_fn = MaskedQwen3VLTokenizeFunction(
             self.tokenizer,
@@ -38,12 +56,15 @@ class XTunerBackend:
             media_root=media_root,
             chat_template="qwen3.5-vl",
             max_length=max_length,
+            max_pixels=max_pixels,
+            capacity=int(capacity),
         )
         self.text_fn.set_state("runtime")
         self.image_fn.set_state("runtime")
         self.model = (
             decision_config_from_hf(
                 checkpoint,
+                attention_mode=self.attention_mode,
                 only_llm_forward=False,
                 freeze_vision=True,
                 freeze_projector=True,
@@ -60,7 +81,7 @@ class XTunerBackend:
 
     @torch.inference_mode()
     def score(self, row):
-        compiled = compile_row(row, include_targets=False)
+        compiled = compile_row(row, include_targets=False, answer_symbols=self.symbols)
         item = (self.image_fn if row.get("images") else self.text_fn)(row, include_targets=False)
         ids = item["input_ids"]
         positions = [i - 1 for i, token in enumerate(ids) if token == self.marker_id]
