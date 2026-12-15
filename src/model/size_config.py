@@ -8,13 +8,16 @@ from xtuner.v1.model.dense.qwen3_5_text import Qwen3_5_VLTextDense4BConfig
 from xtuner.v1.module.attention import GatedDeltaNetConfig, MHAConfig
 from xtuner.v1.module.rope import RopeParametersConfig
 
+from src.model.attention_policy import checkpoint_attention_policy
 from src.model.qwen import DecisionQwenConfig
 
 
-def decision_config_from_hf(path, **kwargs):
+def decision_config_from_hf(path, attention_mode=None, **kwargs):
     hf = json.loads((Path(path) / "config.json").read_text())
     assert hf["model_type"] == "qwen3_5"
     t, v = hf["text_config"], hf["vision_config"]
+    if attention_mode is None:
+        attention_mode, _ = checkpoint_attention_policy(path)
     assert t.get("full_attention_interval", 4) == 4
     expected = ["full_attention" if (i + 1) % 4 == 0 else "linear_attention" for i in range(t["num_hidden_layers"])]
     assert t["layer_types"] == expected
@@ -59,7 +62,7 @@ def decision_config_from_hf(path, **kwargs):
                 "hidden_act",
             ]
         },
-        tie_word_embeddings=hf["tie_word_embeddings"],
+        tie_word_embeddings=hf.get("tie_word_embeddings", t.get("tie_word_embeddings", False)),
         attention=MHAConfig(
             with_gate=t["attn_output_gate"],
             num_attention_heads=t["num_attention_heads"],
@@ -90,6 +93,7 @@ def decision_config_from_hf(path, **kwargs):
         vision_config=vision,
         projector_config=projector,
         text_config=text,
+        attention_mode=attention_mode,
         **{k: hf[k] for k in ["image_token_id", "video_token_id", "vision_start_token_id", "vision_end_token_id"]},
         **kwargs,
     )

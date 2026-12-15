@@ -3,9 +3,11 @@
 <p align="center">
   <a href="https://huggingface.co/spaces/internlm/intern-decision"><strong>🎮 Demo</strong></a>
   &nbsp; · &nbsp;
-  <a href="https://arxiv.org/abs/2610.22131"><strong>📄 Technical Report</strong></a>
+  <a href="https://arxiv.org/abs/2610.22131"><strong>📄 Technical Report (v1.0)</strong></a>
   &nbsp; · &nbsp;
-  <a href="https://huggingface.co/collections/internlm/intern-decision"><strong>🤗 Model Weights</strong></a>
+  <a href="https://huggingface.co/collections/internlm/intern-decision"><strong>🤗 Model Weights (v1.0)</strong></a>
+  &nbsp; · &nbsp;
+  <a href="https://huggingface.co/collections/internlm/sage-decision-15"><strong>🤗 Model Weights (v1.5)</strong></a>
 </p>
 
 <p align="center">
@@ -14,59 +16,37 @@
   <a href="docs/EVALUATION.md">Reproduce evaluations</a>
 </p>
 
-Intern-Decision turns a state, optional images, and multiple typed questions into
-decisions with probabilities. It fine-tunes the language backbone of Qwen3.5
-while freezing the vision tower and projector. Supported question types are
-`choice`, `score`, and `noul` (yes/no).
+**Sage-Decision-1.5** (v1.5, `0.8B / 2B / 4B / 9B / 27B`) and **Intern-Decision** (v1.0, `0.8B / 2B / 4B`) are multimodal native structured decision models built on Qwen3.5 / Qwen3.8. Given a shared `state`, optional `images`, and a schema of typed questions (`choice`, `score`, `noul`), the model returns calibrated probability distributions for all fields in a single forward pass without free-form text generation.
 
-This release contains training, two inference backends, benchmark scoring,
-temperature calibration, and a browser demo. It also includes the **96-case
-[distribution calibration benchmark](docs/CALIBRATION_BENCHMARK.md)**,
-its exact references, deterministic generator, and offline scorer, plus the
-seven accuracy test suites and checkpoint-specific temperature presets. Training
-data, private calibration/validation records, images, preparation pipelines, and
-model weights are not included. The runtime schema, tokenization, and collation
-support your own records. Demo examples are synthetic interface illustrations.
+Compared with v1.0, **Sage-Decision-1.5** upgrades the full-attention layers to **non-causal (bidirectional) attention** while retaining causal Gated DeltaNet recurrence, expands the single-token answer codebook to **1,203 options** without resizing embeddings, extends the family up to **9B and 27B**, and evolves through a **multi-agent collaborative Recursive Self-Improvement (RSI)** training loop. This repository provides training, native Hugging Face and XTuner inference backends (automatically supporting both v1.0 causal and v1.5 hybrid non-causal checkpoints), benchmark scoring, temperature calibration, and a browser demo.
 
 <h2 align="center">🎬 Demonstrations</h2>
-
-<p align="center">Click any preview to watch the full video.</p>
 
 <table align="center">
   <tr>
     <td align="center" width="50%">
-      <p align="center"><strong>🍄 Mario</strong></p>
-      <a href="assets/demos/Mario.mp4">
-        <img src="assets/demos/Mario.gif" width="420" alt="🍄 Mario" />
-      </a>
+      <p align="center"><strong>🚗 Autonomous Driving Planning (NAVSIM 2.0)</strong></p>
+      <img src="assets/demos/NAVSIM-2.0.gif" width="420" alt="NAVSIM 2.0 Autonomous Driving Planning" />
     </td>
     <td align="center" width="50%">
-      <p align="center"><strong>🖱️ Mouse Moving</strong></p>
-      <a href="assets/demos/Mouse-Moving.mp4">
-        <img src="assets/demos/Mouse-Moving.gif" width="420" alt="🖱️ Mouse Moving" />
-      </a>
+      <p align="center"><strong>🦾 Embodied Bimanual Control (ALOHA 14-DoF)</strong></p>
+      <img src="assets/demos/ALOHA-Bimanual.gif" width="420" alt="ALOHA 14-DoF Bimanual Handover" />
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
-      <p align="center"><strong>🛡️ Doom · Defend</strong></p>
-      <a href="assets/demos/Doom-Defend.mp4">
-        <img src="assets/demos/Doom-Defend.gif" width="420" alt="🛡️ Doom · Defend" />
-      </a>
+      <p align="center"><strong>🧪 Wet-Lab Chemistry Interlock (Iodine Clock)</strong></p>
+      <img src="assets/demos/Iodine-Clock.gif" width="420" alt="Iodine Clock Reaction Visual Interlock" />
     </td>
     <td align="center" width="50%">
-      <p align="center"><strong>💚 Doom · Health Gathering</strong></p>
-      <a href="assets/demos/Doom-Health-Gathering.mp4">
-        <img src="assets/demos/Doom-Health-Gathering.gif" width="420" alt="💚 Doom · Health Gathering" />
-      </a>
+      <p align="center"><strong>📚 Scientific Literature Reranking (PubMedQA)</strong></p>
+      <img src="assets/demos/Literature-Rerank.gif" width="420" alt="Scientific Literature Reranking" />
     </td>
   </tr>
   <tr>
     <td align="center" colspan="2">
-      <p align="center"><strong>🌐 Browser Use</strong></p>
-      <a href="assets/demos/Browser-Use.mp4">
-        <img src="assets/demos/Browser-Use.gif" width="420" alt="🌐 Browser Use" />
-      </a>
+      <p align="center"><strong>🎮 Real-Time 3D Control (Temple Run 2)</strong></p>
+      <img src="assets/demos/Temple-Run-2.gif" width="420" alt="Temple Run 2 Real-Time 3D Control" />
     </td>
   </tr>
 </table>
@@ -82,123 +62,77 @@ Have a project to share? Submit a pull request to add it here.
 
 ## Method
 
-The objective is `autoregressive masked language modeling`. The assistant input contains a complete
-JSON skeleton with one `<decision>` token per field. Ground-truth answer symbols
-appear only in labels, never in the input. Training uses ordinary causal
-next-token alignment: the logit immediately **before** a marker predicts that
-field's answer. All fields share one causal forward pass.
+Sage-Decision-1.5 performs structured candidate scoring in a single forward pass:
 
-Training cross-entropy uses the full vocabulary. Inference restricts logits to
-the legal single-token answer symbols, applies softmax, and maps them back to
-the original labels. Question and option ordering must be preserved.
+- **Masked decision skeleton & 1,203-symbol codebook**: Each request maps every
+  question's options in order to deterministic single-token answer symbols
+  (`A`–`Z`, `a`–`z`, `0`–`9`, extended with 1,141 existing single-token CJK
+  symbols up to 1,203 options without resizing the vocabulary). The assistant
+  input contains a complete JSON skeleton with one `<decision>` token per field;
+  ground-truth symbols appear only in labels, never in the prompt.
+- **Hybrid non-causal full-attention**: Full-attention layers run bidirectional
+  (non-causal) attention across the entire request so every field and candidate
+  attends jointly to all state, visual evidence, and sibling placeholders, while
+  Gated DeltaNet linear-attention layers retain their standard causal recurrence.
+  This policy is persisted in `config.json` under `sage_decision_attention`
+  (`mode: "noncausal_full_attention"`), and logits are read at the position
+  immediately **before** each `<decision>` placeholder.
+- **Candidate probability calibration**: Training computes cross-entropy over
+  the vocabulary; inference restricts logits to each field's allowed candidate
+  symbols, takes a softmax, applies checkpoint-specific global temperature
+  scaling (`softmax(log(p) / T)`), and maps symbols back to typed JSON answers.
+- **Multi-agent collaborative RSI**: Models iterate through a closed loop of
+  targeted weakness diagnosis & data synthesis, independent cross-agent
+  verification & held-out deduplication, and full text+vision promotion gating.
 
 ## Results
 
-Intern-Decision-4B reaches **90.02% average accuracy** across seven suites (Jev: 88.74%),
-**44.16 ms mean local request latency** on an RTX 4090, and **0.550 Brier / 0.089 ECE**
-on the 96-case calibration pilot (Jev: 0.595 / 0.130). The protocols and scope differ:
-see [accuracy](#benchmark-accuracy), [latency](#rtx-4090-inference-latency), and [calibration](#known-distribution-calibration-benchmark).
+Evaluated under identical prompts and official scorers on **Public Decision
+Index 0.3** (37 public benchmarks across 5 areas, 110,087 requests) and **Public
+Vision Decision Index 0.3** (11 public multimodal benchmarks, 12,210 requests).
+**Sage-Decision-1.5** delivers large gains over v1.0 across every matched size
+and surpasses frontier commercial decision models starting from 4B, with 9B and
+27B reaching **70.60 / 76.24** and **73.76 / 79.35**.
 
-### Benchmark accuracy
+### Public Decision Index 0.3 & Public Vision Decision Index 0.3
 
-Accuracy columns are percentages; Average is the unweighted mean of the seven
-displayed suites. The seven suites contain 10,751 rows and 12,351 decisions;
-per-suite denominators are listed in [Evaluation](#evaluation-seven-suites).
-Brier and ECE are **Jevbench-Hard** metrics on 111 items. This table uses
-**max(P)** confidence and 10 equal-width bins for ECE, displayed as a fraction;
-Brier is the raw multiclass sum. Intern-Decision probabilities use the fitted
-temperatures below, with unchanged argmax predictions. Baselines use their
-reported/default probabilities; no additional temperature was fitted here.
+| Model | Public Decision Index 0.3 ↑ | Public Vision Decision Index 0.3 ↑ | Knowledge | Language | Retrieval | Tools | Arts |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| GPT-6 Luna (Decisions) | 47.34 | 59.89 | 31.34 | 51.06 | 49.37 | 68.05 | 37.13 |
+| Microsoft Decision 1.1 | 60.78 | 68.71 | 50.32 | 63.51 | 65.28 | 75.90 | 44.07 |
+| Gemini Decision 1 | 60.82 | 73.34 | 51.06 | 63.50 | 65.93 | 75.87 | 41.37 |
+| Jev 1.14 | 60.70 | 74.08 | 57.12 | 61.18 | 63.53 | 73.78 | 39.16 |
+| Intern-Decision-0.8B (v1.0) | 8.45 | 38.82 | 6.87 | 9.92 | 1.56 | 16.67 | 7.48 |
+| Intern-Decision-2B (v1.0) | 14.99 | 53.40 | 11.50 | 18.98 | 10.81 | 19.33 | 14.17 |
+| Intern-Decision-4B (v1.0) | 25.48 | 61.83 | 22.94 | 36.29 | 11.43 | 28.15 | 27.35 |
+| Sage-Decision-1.5-0.8B | 50.82 | 58.71 | 26.50 | 53.51 | 66.14 | 71.82 | 37.64 |
+| Sage-Decision-1.5-2B | 59.18 | 68.62 | 35.42 | 61.96 | 69.75 | 82.26 | 50.05 |
+| Sage-Decision-1.5-4B | 68.63 | 75.61 | 51.59 | 71.58 | 74.28 | 88.20 | 58.00 |
+| **Sage-Decision-1.5-9B** | **70.60** | **76.24** | **55.79** | **73.39** | **75.26** | **88.29** | **60.04** |
+| **Sage-Decision-1.5-27B** | **73.76** | **79.35** | **62.99** | **76.03** | **76.14** | **89.01** | **63.11** |
 
-| Model | Easy | Original | Hard | Typed Decision | ToolACE | AG News | WildJailBreak | Average | Brier ↓ | ECE ↓ | T |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| [Jev](https://docs.typesafe.ai/api) | 100.00 | 98.61 | 72.07 | 73.35 | 91.29 | 89.57 | 96.29 | 88.74 | 0.358420 | 0.094685 | — |
-| [Laya](https://github.com/NandhaKishorM/laya) | 95.83 | 72.22 | 28.83 | 35.95 | 63.87 | 92.84 | 14.84 | 57.77 | 0.804244 | 0.246455 | — |
-| [SemIf](https://github.com/TheoLeeCJ/SemIf-OpenJev) | 100.00 | 98.61 | 61.26 | 62.80 | 85.16 | 89.22 | 92.53 | 84.23 | 0.498012 | 0.112213 | 1.0 |
-| [Kev](https://github.com/jaredpalmer/kev) | 100.00 | 93.06 | 45.05 | 65.60 | 87.42 | 89.82 | 75.97 | 79.56 | 0.738253 | 0.262200 | 2.962195 |
-| [JevK5](https://github.com/allebee/jevk5) | 100.00 | 97.22 | 73.87 | 64.50 | 80.97 | 89.13 | 90.45 | 85.16 | 0.366162 | 0.046672 | 1.532 |
-| Intern-Decision-0.8B | 97.92 | 80.56 | 52.25 | 77.35 | 94.52 | 88.61 | 64.48 | 79.38 | 0.529519 | 0.065710 | 2.747761 |
-| Intern-Decision-2B | 100.00 | 84.72 | 63.96 | 79.35 | 96.45 | 89.96 | 78.33 | 84.68 | 0.437256 | 0.100208 | 2.100509 |
-| Intern-Decision-4B | 100.00 | 98.61 | 73.87 | 80.55 | 96.45 | 90.82 | 89.86 | 90.02 | 0.346762 | 0.065267 | 1.992418 |
+### Probability calibration
 
-See [the reproduction guide](docs/EVALUATION.md).
+Each checkpoint's global temperature `T` is fitted by NLL minimization on a 20%
+source-group split across 35 Public Decision Index 0.3 benchmarks and evaluated
+on the remaining 80% split (87,334 requests), with Top-10 ranking checks on
+`ToolRet` and `BRIGHT`.
 
-## RTX 4090 inference latency
-
-Local measurements use one NVIDIA RTX 4090, BF16, SDPA, native Hugging Face
-inference, Transformers 5.14.1 and flash-linear-attention 0.4.2. Each request
-contains 289 input tokens and three fields (choice, yes/no and score), answered
-in one forward pass with the checkpoint-specific temperature applied.
-
-| **Model** | **Mean** | **Median / P50** | **P95** |
-| -------------------- | --------- | ---------------- | --------- |
-| Jev | 109.70 ms | 106.30 ms | 146.70 ms |
-| Intern-Decision-0.8B | 33.98 ms | 33.44 ms | 37.50 ms |
-| Intern-Decision-2B | 33.28 ms | 33.15 ms | 33.55 ms |
-| Intern-Decision-4B | 44.16 ms | 44.03 ms | 44.60 ms |
-
-## Known-distribution calibration benchmark
-
-The bundled [96-case benchmark](benchmarks/known-distribution-pilot-v1/README.md)
-is a small calibration pilot with six categories, 24 families and 48 paired
-settings. Questions ask for random
-outcomes; exact reference distributions are stored separately from model inputs.
-It is evaluation-only: do not fit temperatures or train on its references.
-
-### Evaluation results
-
-All three settings have **96/96 valid predictions**, with 16 cases per category.
-Intern-Decision-4B is evaluated with its final checkpoint and fixed XTuner backend. Temperature **T=1.992418**
-was fitted on a separate calibration split; this benchmark was not used for
-fitting or selection. Calibration preserved every predicted argmax label.
-Jev results use `jev-1.13.0`.
-
-Each cell is **expected multiclass Brier / expected ECE**; lower is better.
-Brier includes irreducible outcome randomness. ECE uses 10 equal-width bins
-and valid returned confidence, falling back to max(P), unlike the max(P)-only
-hard-benchmark table above. These are scores
-against exact reference distributions, not sampled-label accuracy.
-
-| Category | Intern-Decision-4B, uncalibrated | Intern-Decision-4B, calibrated | Jev |
-|---|---:|---:|---:|
-| Direct randomness and support | 0.483 / 0.181 | 0.421 / 0.129 | 0.490 / 0.216 |
-| Composed events and mixtures | 0.677 / 0.254 | 0.577 / 0.150 | 0.682 / 0.274 |
-| History, conditioning, and hidden state | 0.711 / 0.219 | 0.613 / 0.108 | 0.657 / 0.113 |
-| Daily evidence and observation bias | 0.701 / 0.328 | 0.575 / 0.210 | 0.603 / 0.114 |
-| Selective disclosure and probability puzzles | 0.540 / 0.119 | 0.510 / 0.049 | 0.483 / 0.138 |
-| Sequential and combinatorial processes | 0.656 / 0.180 | 0.605 / 0.058 | 0.657 / 0.116 |
-| **Overall (pooled)** | 0.628 / 0.213 | 0.550 / 0.089 | 0.595 / 0.130 |
-
-Calibration reduces overall Brier from **0.628 to 0.550** and expected ECE
-from **0.213 to 0.089**, below Jev's **0.595 / 0.130** on this pilot.
-Overall Brier averages the 96 cases; overall ECE is recomputed across all
-cases and is **not** the arithmetic mean of category ECE. The paired option
-variants make this a small diagnostic study, not 96 independent trials.
-
-### Run the evaluation
-
-Score your saved model/API predictions using Python 3.10+ (standard library only):
-
-```bash
-python -m src.eval.score_known_distribution \
-  --dataset benchmarks/known-distribution-pilot-v1 \
-  --predictions /path/to/predictions.jsonl \
-  --output outputs/calibration-benchmark
-```
-
-The fresh output directory contains `summary.md` (category and overall Brier/ECE),
-`metrics.json` (all metrics and bins), and `scored.jsonl` (per-case scores).
-Overall ECE pools all cases; it is not the mean of category ECE.
-See [the scoring guide](docs/CALIBRATION_BENCHMARK.md) for response formats,
-inference examples, formulas, validation and limitations.
+| Model | Default `T` | Held-Out Acc | Raw ECE ↓ | Calibrated ECE ↓ | Raw NLL ↓ | Calibrated NLL ↓ | Retrieval Top-10 Preserved |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Sage-Decision-1.5-0.8B | 1.153619 | 66.17% | 4.36% | 1.36% | 0.8819 | 0.8750 | 100% (0 changed) |
+| Sage-Decision-1.5-2B | 1.178300 | 72.44% | 4.05% | 1.39% | 0.7557 | 0.7462 | 100% (0 changed) |
+| Sage-Decision-1.5-4B | 1.125386 | 79.84% | 1.88% | 1.21% | 0.5789 | 0.5753 | 100% (0 changed) |
+| **Sage-Decision-1.5-9B** | **1.139244** | **81.48%** | **1.66%** | **0.61%** | **0.5304** | **0.5266** | **100% (0 changed)** |
+| **Sage-Decision-1.5-27B** | **1.134724** | **83.67%** | **1.22%** | **0.94%** | **0.4728** | **0.4691** | **100% (0 changed)** |
 
 ## Installation
 
 Use Linux, Python 3.12, and CUDA for the trained backends. Run commands from
 this repository root. Keep HF, XTuner, and LMDeploy in separate virtual
-environments; the tested HF and XTuner Transformers versions differ. HF and
-XTuner use local HF checkpoint directories including weights, processor,
-tokenizer, chat template, and `<decision>` token.
+environments. HF and XTuner use local HF checkpoint directories including
+weights, processor, tokenizer, chat template, `<decision>` token, and
+`sage_decision_attention` policy metadata in `config.json`.
 
 LMDeploy accepts either a Hugging Face model ID or a local HF checkpoint
 directory containing the same files. To use local weights, replace
@@ -214,13 +148,17 @@ source .venv-hf/bin/activate
 python -m pip install -r requirements-inference.txt -r requirements-eval.txt
 ```
 
-This backend loads `Qwen3_5ForConditionalGeneration` directly and requires no
-XTuner import or compatibility patch. Do not put `runtime/xtuner` on its
-`PYTHONPATH`. A compatible PyTorch CUDA wheel must be available for your system.
+This backend loads `Qwen3_5ForConditionalGeneration` directly (`torch==2.9.1`,
+`torchvision==0.24.1`, `transformers==5.14.1`), automatically applies the
+checkpoint's `sage_decision_attention` non-causal full-attention policy, and
+requires no XTuner import or compatibility patch. Do not put `runtime/xtuner`
+on its `PYTHONPATH`. Installing `flash-linear-attention` and `causal-conv1d` on
+CUDA GPUs enables fused Gated DeltaNet kernels (otherwise Transformers falls
+back to its exact PyTorch reference implementation).
 
-### XTuner training and inference
+### XTuner training and inference (v1.0)
 
-Model execution uses XTuner with the supplied runtime adaptations. The
+Model execution for v1.0 uses XTuner with the supplied runtime adaptations. The
 upstream source revision is pinned; no third-party source or datasets are
 vendored into this publication folder.
 
@@ -245,6 +183,26 @@ compatibility hooks; launchers enable it only for XTuner. CUDA development
 tools may be needed by optional extensions. The HF environment remains
 independent. Different kernels and BF16 rounding can produce probability
 differences between backends; do not claim bitwise backend equivalence.
+
+### XTuner training and inference (v1.5)
+
+Sage-Decision-1.5 training and XTuner inference use a separate environment
+(`requirements-xtuner-v1.5.txt`) with PyTorch 2.9.1 (CUDA 12.8), Transformers
+5.2+, FlashAttention, and XTuner:
+
+```bash
+python3.12 -m venv .venv-xtuner-v15
+source .venv-xtuner-v15/bin/activate
+python -m pip install torch==2.9.1 torchvision==0.24.1 \
+  --index-url https://download.pytorch.org/whl/cu128
+python -m pip install -r requirements-xtuner-v1.5.txt -r requirements-eval.txt
+mkdir -p third_party
+git clone https://github.com/InternLM/xtuner.git third_party/xtuner
+python -m pip install --no-deps -e third_party/xtuner
+# Install FlashAttention-3 (or flash-attn) and causal-conv1d matching your Torch/CUDA toolchain.
+python -m pip install causal-conv1d --no-build-isolation
+export XTUNER_PATH="$PWD/third_party/xtuner"
+```
 
 ### LMDeploy
 
@@ -368,7 +326,17 @@ bash scripts/train.sh
 ```
 
 `configs/training/qwen35.py` reads architecture dimensions from the base
-checkpoint and supports the 0.8B, 2B, 4B and 9B dense Qwen3.5 variants.
+checkpoint and supports the 0.8B, 2B, 4B and 9B dense Qwen3.5 variants (v1.0
+causal training). For **v1.5** training (0.8B, 2B, 4B, 9B, and 27B dense
+Qwen3.5 / Qwen3.8 with `noncausal_full_attention`, 1,203-symbol codebook, and
+automatic `sage_decision_attention` export to `config.json`), use
+`configs/training/qwen35_v15.py` in `.venv-xtuner-v15`:
+
+```bash
+export TRAIN_CONFIG=configs/training/qwen35_v15.py
+export ATTENTION_MODE=noncausal_full_attention
+bash scripts/train.sh
+```
 The launcher records the user-selected configuration and hashes, performs
 training on user-supplied records, and saves only the final HF checkpoint. It does not automatically
 resume a prior run. Runtime tokenization rejects invalid/overlength rows.

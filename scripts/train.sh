@@ -21,9 +21,10 @@ export DS_BUILD_OPS=0 DS_BUILD_FP_QUANTIZER=0
 mkdir -p "$WORK_DIR"
 # Record settings before any optimizer update. This is training I/O, not a data builder.
 "$PYTHON_BIN" -m scripts.training_config
+TRAIN_CONFIG="${TRAIN_CONFIG:-configs/training/qwen35.py}"
 MASTER_PORT="${MASTER_PORT:-$("$PYTHON_BIN" -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1]); s.close()')}"
 "$PYTHON_BIN" -m torch.distributed.run \
   --nproc-per-node="${NPROC_PER_NODE:-4}" --nnodes=1 --node-rank=0 \
   --master-addr=127.0.0.1 --master-port="$MASTER_PORT" --tee 3 \
-  -m xtuner.v1.train.cli.sft --config configs/training/qwen35.py \
+  -m xtuner.v1.train.cli.sft --config "$TRAIN_CONFIG" \
   2>&1 | tee "$WORK_DIR/training.log"

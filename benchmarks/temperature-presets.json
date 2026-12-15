@@ -64,6 +64,120 @@
         "special_tokens_map.json": "02c0c88f275a15197a3b600ccd6ae7976e9b8b67e8eb5d7500d256d91cb6791b",
         "added_tokens.json": "f1073c68b68e68ea82a576cf0865df14fc71408681b35724a4d17a214db5a97d"
       }
+    },
+    "sage-decision-1.5-0.8b": {
+      "temperature": 1.1536185292707715,
+      "method": "temperature-scaling",
+      "fit_split": "calibration",
+      "inference_backend": "hf",
+      "checkpoint_hashes": {
+        "config.json": "db02e813706061667dd9a68b11dbbd2baa0acac165b3637ba62e76683dfad521",
+        "model.safetensors.index.json": "f71a08fca77f74382c1b358bbf958bdbc9f82008c1bd7e9a842fc412eeec3ba9",
+        "tokenizer.json": "43d60aa08045cab4d8165c8d104ea2badefa956be2750be0dcb0daa86dc9786e",
+        "tokenizer_config.json": "5ce7343f1e37a556bd0839385c2a1447292a77bb11229d7d17fd1dc26ffa5d5c",
+        "chat_template.jinja": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+        "preprocessor_config.json": "27225450ac9c6529872ee1924fcb0962ff5634834f817040f444118116f4e516",
+        "vocab.json": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003",
+        "merges.txt": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d",
+        "model-language-0001-save_rank0.safetensors": "3028ea7e8073dcee511b4b8a269768217721089bca7f613dd43c6c7ce0f5436a",
+        "model-projector-0001-save_rank0.safetensors": "52e764804f04eaa35576d21e9b815567314402b86371d54a5bfb27b43e710d8f",
+        "model-vision-0001-save_rank0.safetensors": "bf8e03e3be40018e51037b46bb8ebe0471e2aceb394ad988632cce2c87d2e177"
+      }
+    },
+    "sage-decision-1.5-2b": {
+      "temperature": 1.1782997930562398,
+      "method": "temperature-scaling",
+      "fit_split": "calibration",
+      "inference_backend": "hf",
+      "checkpoint_hashes": {
+        "config.json": "848c0865a4486228be8ec7daa620b5ea29b1fe9a953825730cf1efdbef18d64c",
+        "model.safetensors.index.json": "0181b2e695c344cecef9e601d0fffaacc3f27688d0da6cc9426b2a7d168e9d4a",
+        "tokenizer.json": "43d60aa08045cab4d8165c8d104ea2badefa956be2750be0dcb0daa86dc9786e",
+        "tokenizer_config.json": "5ce7343f1e37a556bd0839385c2a1447292a77bb11229d7d17fd1dc26ffa5d5c",
+        "chat_template.jinja": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+        "preprocessor_config.json": "27225450ac9c6529872ee1924fcb0962ff5634834f817040f444118116f4e516",
+        "vocab.json": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003",
+        "merges.txt": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d",
+        "model-language-0001-save_rank0.safetensors": "3b174e2cefa3760f6a432008bfe75b0dcbbcf9804b660c9414b7d6d4e377a860",
+        "model-projector-0001-save_rank0.safetensors": "038708fc0504708c44ae52c4f0f6b99b070b426c68d000999656fe31c5933873",
+        "model-vision-0001-save_rank0.safetensors": "ca0e18ef7b32cab7d52f27f4b52a9907bce9eb8e7b0d46c26bbddecb1d10b812"
+      }
+    },
+    "sage-decision-1.5-4b": {
+      "temperature": 1.1253858183213197,
+      "method": "temperature-scaling",
+      "fit_split": "calibration",
+      "inference_backend": "hf",
+      "checkpoint_hashes": {
+        "config.json": "baae185430952dd4a87fab73a82af9927864b15c7bc49b702304c14388861a04",
+        "model.safetensors.index.json": "871fdd1393bc783da69f760386b0747c9d73c57c5bf5e9134b461dfdb92922fc",
+        "tokenizer.json": "43d60aa08045cab4d8165c8d104ea2badefa956be2750be0dcb0daa86dc9786e",
+        "tokenizer_config.json": "5ce7343f1e37a556bd0839385c2a1447292a77bb11229d7d17fd1dc26ffa5d5c",
+        "chat_template.jinja": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715",
+        "preprocessor_config.json": "27225450ac9c6529872ee1924fcb0962ff5634834f817040f444118116f4e516",
+        "vocab.json": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003",
+        "merges.txt": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d",
+        "model-language-0001-save_rank0.safetensors": "3c8dcb89eaefae2449f94464deeb496dc579c496025c06550bdc2edf682f6ffb",
+        "model-language-0002-save_rank0.safetensors": "ccc4600cdae613b593aeca62bfcaf0194274fc9b0c6c032a3a9c869359c30741",
+        "model-projector-0001-save_rank0.safetensors": "b932448f07f7eeed564341c3900e01d29df48efdc554300f2484538b0f86d148",
+        "model-vision-0001-save_rank0.safetensors": "cf1793360eb8e8f1de0678df1a4c8b0b9042ae79e618aff1fa24c30f3b41b233"
+      }
+    },
+    "sage-decision-1.5-9b": {
+      "temperature": 1.139243905411924,
+      "method": "temperature-scaling",
+      "fit_split": "calibration",
+      "inference_backend": "hf",
+      "checkpoint_hashes": {
+        "config.json": "811b83a5895eb1a71ea7e8b1d589871e0c76a11e58c097441d4dbb2983106ab7",
+        "model.safetensors.index.json": "f31e18fa3218d9f02c64b799d3976d8b5b2b5c3e5cc3ce4b4109333da3c7d732",
+        "tokenizer.json": "43d60aa08045cab4d8165c8d104ea2badefa956be2750be0dcb0daa86dc9786e",
+        "tokenizer_config.json": "5ce7343f1e37a556bd0839385c2a1447292a77bb11229d7d17fd1dc26ffa5d5c",
+        "chat_template.jinja": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715",
+        "preprocessor_config.json": "27225450ac9c6529872ee1924fcb0962ff5634834f817040f444118116f4e516",
+        "vocab.json": "4ab0d5c096294054b66444a116a20baf6e29998fc1fae410ffe4b6fadbc56b5c",
+        "merges.txt": "3bd640ba6d8da8f5844f3548b7e2184fc664dd670e1447e425a48dbaaad1ef43",
+        "added_tokens.json": "ab2e9b1c90c5ca600e19c289b004270037136ae80bc3dec86dfed5c9c9bf180b",
+        "special_tokens_map.json": "b45d5199bdc04263268574be822f8d8d17f1ad18814ecff93ccb18637bd66a6d",
+        "model-language-0001-save_rank0.safetensors": "b4261fc873fc1a8512aff6f32229459c9de43dfce7da5f0c8ff27c9a639d06c8",
+        "model-language-0002-save_rank0.safetensors": "3145ac9859af8a4897737166606d0e0a5d87809c76a8e5e2f70bb94200114f1b",
+        "model-language-0003-save_rank0.safetensors": "9198df8bb303ec7beba3a46eeb036b04c6980648932ce9b0f529895e0bc9708c",
+        "model-language-0004-save_rank0.safetensors": "cd804c8df29dda70061a339638fde66053588b4cb5abccfdc29f48b58265be0c",
+        "model-language-0005-save_rank0.safetensors": "17d496ea94d387fd20799d90d4b62a30de35ed84d796464cacfaf3f568bf76be",
+        "model-projector-0001-save_rank0.safetensors": "7a2354b750b4eb0eb7ead8e3f3c1a8e9222bbf5a3bfa51e1824983815a20db36",
+        "model-vision-0001-save_rank0.safetensors": "d208746b025bd60ff41f39c9b129ab88c5ec3da85d1fcd1752f1712577608757"
+      }
+    },
+    "sage-decision-1.5-27b": {
+      "temperature": 1.1347239323314537,
+      "method": "temperature-scaling",
+      "fit_split": "calibration",
+      "inference_backend": "hf",
+      "checkpoint_hashes": {
+        "config.json": "b228cfc5a52cd1d50fee74161247e6431f754703b18d952c4cbec54871ff90f9",
+        "model.safetensors.index.json": "99036bd9d67b6c80752bf69c49cd6d0c614d366aace7a78b77e057d9aa5c36c9",
+        "tokenizer.json": "43d60aa08045cab4d8165c8d104ea2badefa956be2750be0dcb0daa86dc9786e",
+        "tokenizer_config.json": "5ce7343f1e37a556bd0839385c2a1447292a77bb11229d7d17fd1dc26ffa5d5c",
+        "chat_template.jinja": "c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041",
+        "preprocessor_config.json": "27225450ac9c6529872ee1924fcb0962ff5634834f817040f444118116f4e516",
+        "vocab.json": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003",
+        "merges.txt": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d",
+        "model-language-0001-save_rank0.safetensors": "6e6411038aa3961e2b8a18f730677353e7396d1b125e4d3913dee071460e433f",
+        "model-language-0002-save_rank0.safetensors": "9202bc2a70bf4766aade09e4e885d43f21511c9ed2c42d9b7f846a71a454fcd9",
+        "model-language-0003-save_rank0.safetensors": "78b8ac90477c488f9fce0dde00e26bc32092ee9782ee306df657e1e5d8edb8aa",
+        "model-language-0004-save_rank0.safetensors": "42436dc9fe3715ee5eebc432605a12274634d30b10609f69f062e23c0de684b8",
+        "model-language-0005-save_rank0.safetensors": "7b2fcd56482bf7b7532049c5f49a8aa212d26fe5f5d20e4900c0853c538bca7c",
+        "model-language-0006-save_rank0.safetensors": "5c16d32e9b8d445412ddea2a76e635ea5bc286cf4c9c3c51ea33dccdb25403f4",
+        "model-language-0007-save_rank0.safetensors": "f4d036323b40ba85a3a20981b8fb62f8e7b9bdd627ca79bec71ea3d98064dbec",
+        "model-language-0008-save_rank0.safetensors": "014252d2d0f78406bc12f9930464b67499170af574ee327a4f4f503d8a38d1f5",
+        "model-language-0009-save_rank0.safetensors": "d29b110810dd3502f9bc51e9675040aece84aefb12f148f5d9b9ed7efab9c50d",
+        "model-language-0010-save_rank0.safetensors": "daac6714a6eef8f7ff86a1212eabfe54caaf3000953ac4199f1d03e3174917ee",
+        "model-language-0011-save_rank0.safetensors": "d76a96e4039176d92926defa39854884d8298b50a6f2746ac2d4160f2862e8df",
+        "model-language-0012-save_rank0.safetensors": "1c8a53b540897afe7ea968161433523095a0fc78a8257cebb7d37a5128994c6f",
+        "model-language-0013-save_rank0.safetensors": "c93612c8fe4c48bef72b25daed2889789a05727ed8fa222723efc448dfffc3c3",
+        "model-projector-0001-save_rank0.safetensors": "a49710dbc08022f1acc921a748a5c69822c243d87d6e90b327a9a2c93e04107d",
+        "model-vision-0001-save_rank0.safetensors": "f6a18ddc83fbdb903f78e282473256ca51935c4a5954b291da248ffe15d9abea"
+      }
     }
   }
 }

@@ -8,6 +8,8 @@ from dataclasses import dataclass
 from typing import Any
 
 DECISION_TOKEN = "<decision>"
+OPTION_TOKEN = "<decision_option>"
+CODEBOOK_CAPACITY = 1203
 ANSWER_SYMBOLS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
 SYSTEM_PROMPT = (
     "You are a careful decision assistant. Use the state and decision schema in "
@@ -25,6 +27,31 @@ class CompiledExample:
     fields: tuple[str, ...]
     symbols: dict[str, tuple[str, ...]]
     targets: dict[str, str] | None
+
+
+def build_codebook(tokenizer, capacity: int = CODEBOOK_CAPACITY) -> tuple[tuple[str, ...], tuple[int, ...]]:
+    """Build the deterministic single-token answer codebook matching training.
+
+    Preserves the 62 ASCII symbols (A-Z, a-z, 0-9) first, then appends existing
+    single-token CJK characters up to ``capacity`` without resizing embeddings.
+    """
+    symbols = list(ANSWER_SYMBOLS)
+    for symbol in symbols:
+        if len(tokenizer.encode(symbol, add_special_tokens=False)) != 1:
+            raise ValueError(f"Not a single-token answer symbol: {symbol!r}")
+    for code in range(0x4E00, 0xA000):
+        if len(symbols) >= capacity:
+            break
+        symbol = chr(code)
+        if len(tokenizer.encode(symbol, add_special_tokens=False)) == 1:
+            symbols.append(symbol)
+    if len(symbols) < capacity:
+        raise ValueError(f"Insufficient single-token answer symbols: found {len(symbols)}, need {capacity}")
+    symbols = symbols[:capacity]
+    ids = [tokenizer.encode(symbol, add_special_tokens=False)[0] for symbol in symbols]
+    if len(set(ids)) != len(ids):
+        raise ValueError("Answer codebook contains duplicate token IDs")
+    return tuple(symbols), tuple(ids)
 
 
 def _json(value: Any) -> str:
@@ -103,7 +130,11 @@ def _message_content(row: Mapping[str, Any], user_text: str) -> str | list[dict[
     return content
 
 
-def compile_row(row: Mapping[str, Any], include_targets: bool = True) -> CompiledExample:
+def compile_row(
+    row: Mapping[str, Any],
+    include_targets: bool = True,
+    answer_symbols: tuple[str, ...] | str = ANSWER_SYMBOLS,
+) -> CompiledExample:
     questions = row.get("questions")
     if not isinstance(questions, Mapping) or not questions:
         raise ValueError(f"{row.get('id', '<missing id>')}: questions must be a non-empty object")
@@ -121,11 +152,11 @@ def compile_row(row: Mapping[str, Any], include_targets: bool = True) -> Compile
         options = _options(question)
         if not options:
             raise ValueError(f"{row.get('id', '<missing id>')}: question {field!r} has no options")
-        if len(options) > len(ANSWER_SYMBOLS):
-            raise ValueError(f"At most {len(ANSWER_SYMBOLS)} single-token answer symbols are supported")
+        if len(options) > len(answer_symbols):
+            raise ValueError(f"At most {len(answer_symbols)} single-token answer symbols are supported")
         field_name = str(field)
         fields.append(field_name)
-        field_symbols = tuple(ANSWER_SYMBOLS[: len(options)])
+        field_symbols = tuple(answer_symbols[: len(options)])
         symbols[field_name] = field_symbols
         schema_lines.append(f"{field_name}: {question.get('instructions', '')}")
         for symbol, (value, description) in zip(field_symbols, options):
@@ -147,7 +178,7 @@ def compile_row(row: Mapping[str, Any], include_targets: bool = True) -> Compile
         f"{state}\n"
         "## Decision schema\n" + "\n".join(schema_lines)
     )
-    if DECISION_TOKEN in user_text:
+    if DECISION_TOKEN in user_text or OPTION_TOKEN in user_text:
         raise ValueError("Reserved decision marker appears in input evidence")
     skeleton = json.dumps(dict.fromkeys(fields, DECISION_TOKEN), ensure_ascii=False, indent=4)
     messages = [

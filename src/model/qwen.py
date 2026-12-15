@@ -10,6 +10,8 @@ from safetensors import safe_open
 from xtuner.v1.model import Qwen3_5_VLDense4BConfig
 from xtuner.v1.model.compose.qwen3_vl.modeling_qwen3_vl import Qwen3VLForConditionalGeneration
 
+from src.model.attention_policy import apply_xtuner_attention_policy, checked
+
 
 def nonreentrant_checkpoint(module, *, preserve_rng_state=True):
     from torch.distributed.algorithms._checkpoint.checkpoint_wrapper import CheckpointImpl, checkpoint_wrapper
@@ -96,10 +98,15 @@ class DecisionQwen(Qwen3VLForConditionalGeneration):
         for module in self.language_model.modules():
             if hasattr(module, "causal_conv1d_fn"):
                 module.causal_conv1d_fn = packed_causal_conv1d
-        if any(p.requires_grad for p in self.vision_tower.parameters()):
-            raise ValueError("Vision tower must remain frozen")
-        if any(p.requires_grad for p in self.multi_modal_projector.parameters()):
-            raise ValueError("Vision projector must remain frozen")
+        mode = checked(getattr(config, "attention_mode", "causal"))
+        if mode == "noncausal_full_attention":
+            apply_xtuner_attention_policy(self.language_model, mode)
+        if getattr(config, "freeze_vision", True) and any(p.requires_grad for p in self.vision_tower.parameters()):
+            raise ValueError("Vision tower must remain frozen when freeze_vision=True")
+        if getattr(config, "freeze_projector", True) and any(
+            p.requires_grad for p in self.multi_modal_projector.parameters()
+        ):
+            raise ValueError("Vision projector must remain frozen when freeze_projector=True")
 
     def from_hf(self, hf_path, strict=True):
         super().from_hf(hf_path, strict=True)
@@ -149,6 +156,8 @@ class DecisionQwen(Qwen3VLForConditionalGeneration):
 
 
 class DecisionQwenConfig(Qwen3_5_VLDense4BConfig):
+    attention_mode: str = "causal"
+
     def build(self):
         # Project-local adaptation of XTuner's fixed reentrant wrapper.
         # The frozen visual modules do not need activation checkpointing.

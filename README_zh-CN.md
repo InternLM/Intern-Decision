@@ -3,9 +3,11 @@
 <p align="center">
   <a href="https://huggingface.co/spaces/internlm/intern-decision"><strong>🎮 在线演示</strong></a>
   &nbsp; · &nbsp;
-  <a href="https://arxiv.org/abs/2610.22131"><strong>📄 技术报告</strong></a>
+  <a href="https://arxiv.org/abs/2610.22131"><strong>📄 技术报告 (v1.0)</strong></a>
   &nbsp; · &nbsp;
-  <a href="https://huggingface.co/collections/internlm/intern-decision"><strong>🤗 模型权重</strong></a>
+  <a href="https://huggingface.co/collections/internlm/intern-decision"><strong>🤗 模型权重 (v1.0)</strong></a>
+  &nbsp; · &nbsp;
+  <a href="https://huggingface.co/collections/internlm/sage-decision-15"><strong>🤗 模型权重 (v1.5)</strong></a>
 </p>
 
 <p align="center">
@@ -14,56 +16,37 @@
   <a href="docs/EVALUATION.md">评测复现指南</a>
 </p>
 
-Intern-Decision 将状态、可选图片和多个结构化问题转换为决策与概率。
-模型基于 Qwen3.5 微调语言主干，同时冻结视觉编码器和投影层。
-支持 `choice`（选择）、`score`（评分）和 `noul`（是非）三类问题。
+**Sage-Decision-1.5**（v1.5，覆盖 `0.8B / 2B / 4B / 9B / 27B`）与 **Intern-Decision**（v1.0，覆盖 `0.8B / 2B / 4B`）是基于 Qwen3.5 / Qwen3.8 打造的多模态原生结构化决策模型。输入共享环境 `state`、可选多视角 `images` 及结构化问题（支持 `choice`、`score`、`noul`），模型单次前向直接输出全部字段的校准概率分布，无需生成开放式文本。
 
-本目录提供训练、双后端推理、基准评分、温度校准和浏览器演示代码，并包含
-**[96 条概率分布校准基准](docs/CALIBRATION_BENCHMARK.md)**、精确参考分布、
-确定性生成器和离线评分脚本，以及七项准确率测试集和绑定 checkpoint 的温度预设。
-训练数据、内部校准/验证记录、图片、数据准备流程和模型权重不包含在本目录中。
-运行时 schema、tokenization 和 collator 支持用户自行提供的记录。
-演示中的例子是独立编写的合成接口示例。
+相比初代 v1.0，**Sage-Decision-1.5** 将全注意力层升级为**非因果双向注意力**并保留 Gated DeltaNet 线性层因果递推，无需扩词表即把单 token 候选码本扩展至 **1,203 选项**，将参数谱系拓展至 **9B 与 27B**，并依托**多智能体协作递归自我改进（RSI）**闭环迭代演进。本仓库提供训练、HF 原生与 XTuner 双推理后端（自动兼容 v1.0 因果与 v1.5 混合非因果权重）、基准评分、温度校准与浏览器演示代码。
 
-<h2 align="center">🎬 演示视频</h2>
-
-<p align="center">点击预览，观看完整视频。</p>
+<h2 align="center">🎬 演示效果</h2>
 
 <table align="center">
   <tr>
     <td align="center" width="50%">
-      <p align="center"><strong>🍄 马里奥</strong></p>
-      <a href="assets/demos/Mario.mp4">
-        <img src="assets/demos/Mario.gif" width="420" alt="🍄 马里奥" />
-      </a>
+      <p align="center"><strong>🚗 自动驾驶端到端规划（NAVSIM 2.0）</strong></p>
+      <img src="assets/demos/NAVSIM-2.0.gif" width="420" alt="NAVSIM 2.0 自动驾驶规划" />
     </td>
     <td align="center" width="50%">
-      <p align="center"><strong>🖱️ 鼠标移动</strong></p>
-      <a href="assets/demos/Mouse-Moving.mp4">
-        <img src="assets/demos/Mouse-Moving.gif" width="420" alt="🖱️ 鼠标移动" />
-      </a>
+      <p align="center"><strong>🦾 具身智能双臂控制（ALOHA 14-DoF）</strong></p>
+      <img src="assets/demos/ALOHA-Bimanual.gif" width="420" alt="ALOHA 双臂空中交接" />
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
-      <p align="center"><strong>🛡️ Doom · 防守</strong></p>
-      <a href="assets/demos/Doom-Defend.mp4">
-        <img src="assets/demos/Doom-Defend.gif" width="420" alt="🛡️ Doom · 防守" />
-      </a>
+      <p align="center"><strong>🧪 湿法化学实验视觉联锁（碘钟反应）</strong></p>
+      <img src="assets/demos/Iodine-Clock.gif" width="420" alt="碘钟反应视觉联锁" />
     </td>
     <td align="center" width="50%">
-      <p align="center"><strong>💚 Doom · 收集生命值</strong></p>
-      <a href="assets/demos/Doom-Health-Gathering.mp4">
-        <img src="assets/demos/Doom-Health-Gathering.gif" width="420" alt="💚 Doom · 收集生命值" />
-      </a>
+      <p align="center"><strong>📚 科研文献多维精排（PubMedQA）</strong></p>
+      <img src="assets/demos/Literature-Rerank.gif" width="420" alt="科研文献精排与循证判断" />
     </td>
   </tr>
   <tr>
     <td align="center" colspan="2">
-      <p align="center"><strong>🌐 浏览器操作</strong></p>
-      <a href="assets/demos/Browser-Use.mp4">
-        <img src="assets/demos/Browser-Use.gif" width="420" alt="🌐 浏览器操作" />
-      </a>
+      <p align="center"><strong>🎮 动态 3D 实时交互控制（Temple Run 2）</strong></p>
+      <img src="assets/demos/Temple-Run-2.gif" width="420" alt="Temple Run 2 实时交互控制" />
     </td>
   </tr>
 </table>
@@ -79,112 +62,51 @@ Intern-Decision 将状态、可选图片和多个结构化问题转换为决策�
 
 ## 方法
 
-训练目标为**自回归掩码语言建模（autoregressive masked language modeling）**。
-assistant 输入包含完整的 JSON 骨架，每个字段对应一个 `<decision>` 标记。
-真实答案符号只出现在 labels 中，不进入输入。训练采用普通因果 next-token 对齐：
-标记**前一位置**的 logit 预测该字段的答案。所有字段共享一次因果前向计算。
+Sage-Decision-1.5 在单次前向计算中完成多字段结构化候选打分：
 
-训练交叉熵覆盖完整词表；推理将 logits 限制在合法的单 token 答案符号上，
-执行 softmax 后映射回原始标签。问题和选项的顺序必须保留。
+- **掩码决策骨架与 1,203 符号码本**：保留问题与选项顺序，将每题候选项依次映射为单 token 符号（前 62 位为 `A`–`Z`、`a`–`z`、`0`–`9`，后接 1,141 个词表已有单 token 汉字，无需扩充词表）。assistant 输入为含 `<decision>` 占位符的完整 JSON 骨架，真实答案符号仅出现在 labels 中，不进入输入。
+- **混合非因果全注意力**：全注意力层采用**非因果（双向）注意力**，使每个决策位与候选项均可联合感知全部状态、视觉证据及同批占位字段；Gated DeltaNet 线性注意力层保持原始因果递推。该策略持久化写入 `config.json` 的 `sage_decision_attention`（`mode: "noncausal_full_attention"`），并在每个 `<decision>` 占位符的**前一位置**读取 logits。
+- **候选概率校准**：训练在词表上计算交叉熵；推理将 logits 限制在当前字段的合法候选符号集合内执行 softmax，应用 checkpoint 专属全局温度缩放（`softmax(log(p) / T)`）后映射回原始类型化 JSON 答案。
+- **多智能体协作 RSI**：通过定向弱项诊断与数据补强、跨智能体独立审核与测试集去重隔离、文本+视觉全量评测择优晋级，实现决策能力持续演进。
 
 ## 结果
 
-Intern-Decision-4B 在七项基准上的**平均准确率为 90.02%**（Jev：88.74%），
-在 RTX 4090 上的**本地请求平均延迟为 44.16 ms**，在 96 条校准 pilot 上达到
-**0.550 Brier / 0.089 ECE**（Jev：0.595 / 0.130）。这些结果的评测协议和范围不同，
-分别见[基准准确率](#基准准确率)、[推理延迟](#rtx-4090-推理延迟)和[校准基准](#已知分布校准基准)。
+在统一题面与官方评分器下，于 **Public Decision Index 0.3**（5 大领域、37 项公开基准、110,087 条请求）与 **Public Vision Decision Index 0.3**（11 项公开视觉基准、12,210 条请求）完成评测。**Sage-Decision-1.5** 全尺寸较初代 v1.0 大幅跃升，4B 起即在双模态超过多款商业决策模型，9B 与 27B 分别达到 **70.60 / 76.24** 与 **73.76 / 79.35**。
 
-### 基准准确率
+### Public Decision Index 0.3 与 Public Vision Decision Index 0.3
 
-准确率列以百分数表示；Average 为表中七项准确率的算术平均。
-七项共 10,751 行、12,351 个决策，各项分母见[七项基准评测](#七项基准评测)。
-Brier 和 ECE 是 **111 条 Jevbench-Hard 的指标**。该表使用 **max(P)** 作为置信度，
-ECE 采用 10 个等宽区间，以小数显示；Brier 使用原始多类别求和定义。
-Intern-Decision 的概率应用下表中的拟合温度，argmax 预测保持不变。
-基线使用其已报告或默认的概率，本次未为它们额外拟合温度。
+| 模型 | Public Decision Index 0.3 ↑ | Public Vision Decision Index 0.3 ↑ | Knowledge | Language | Retrieval | Tools | Arts |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| GPT-6 Luna (Decisions) | 47.34 | 59.89 | 31.34 | 51.06 | 49.37 | 68.05 | 37.13 |
+| Microsoft Decision 1.1 | 60.78 | 68.71 | 50.32 | 63.51 | 65.28 | 75.90 | 44.07 |
+| Gemini Decision 1 | 60.82 | 73.34 | 51.06 | 63.50 | 65.93 | 75.87 | 41.37 |
+| Jev 1.14 | 60.70 | 74.08 | 57.12 | 61.18 | 63.53 | 73.78 | 39.16 |
+| Intern-Decision-0.8B (v1.0) | 8.45 | 38.82 | 6.87 | 9.92 | 1.56 | 16.67 | 7.48 |
+| Intern-Decision-2B (v1.0) | 14.99 | 53.40 | 11.50 | 18.98 | 10.81 | 19.33 | 14.17 |
+| Intern-Decision-4B (v1.0) | 25.48 | 61.83 | 22.94 | 36.29 | 11.43 | 28.15 | 27.35 |
+| Sage-Decision-1.5-0.8B | 50.82 | 58.71 | 26.50 | 53.51 | 66.14 | 71.82 | 37.64 |
+| Sage-Decision-1.5-2B | 59.18 | 68.62 | 35.42 | 61.96 | 69.75 | 82.26 | 50.05 |
+| Sage-Decision-1.5-4B | 68.63 | 75.61 | 51.59 | 71.58 | 74.28 | 88.20 | 58.00 |
+| **Sage-Decision-1.5-9B** | **70.60** | **76.24** | **55.79** | **73.39** | **75.26** | **88.29** | **60.04** |
+| **Sage-Decision-1.5-27B** | **73.76** | **79.35** | **62.99** | **76.03** | **76.14** | **89.01** | **63.11** |
 
-| 模型 | Easy | Original | Hard | Typed Decision | ToolACE | AG News | WildJailBreak | Average | Brier ↓ | ECE ↓ | T |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| [Jev](https://docs.typesafe.ai/api) | 100.00 | 98.61 | 72.07 | 73.35 | 91.29 | 89.57 | 96.29 | 88.74 | 0.358420 | 0.094685 | — |
-| [Laya](https://github.com/NandhaKishorM/laya) | 95.83 | 72.22 | 28.83 | 35.95 | 63.87 | 92.84 | 14.84 | 57.77 | 0.804244 | 0.246455 | — |
-| [SemIf](https://github.com/TheoLeeCJ/SemIf-OpenJev) | 100.00 | 98.61 | 61.26 | 62.80 | 85.16 | 89.22 | 92.53 | 84.23 | 0.498012 | 0.112213 | 1.0 |
-| [Kev](https://github.com/jaredpalmer/kev) | 100.00 | 93.06 | 45.05 | 65.60 | 87.42 | 89.82 | 75.97 | 79.56 | 0.738253 | 0.262200 | 2.962195 |
-| [JevK5](https://github.com/allebee/jevk5) | 100.00 | 97.22 | 73.87 | 64.50 | 80.97 | 89.13 | 90.45 | 85.16 | 0.366162 | 0.046672 | 1.532 |
-| Intern-Decision-0.8B | 97.92 | 80.56 | 52.25 | 77.35 | 94.52 | 88.61 | 64.48 | 79.38 | 0.529519 | 0.065710 | 2.747761 |
-| Intern-Decision-2B | 100.00 | 84.72 | 63.96 | 79.35 | 96.45 | 89.96 | 78.33 | 84.68 | 0.437256 | 0.100208 | 2.100509 |
-| Intern-Decision-4B | 100.00 | 98.61 | 73.87 | 80.55 | 96.45 | 90.82 | 89.86 | 90.02 | 0.346762 | 0.065267 | 1.992418 |
+### 置信度校准
 
-复现步骤见[评测指南](docs/EVALUATION.md)。
+各尺寸全局温度 `T` 在 35 项 Public Decision Index 0.3 基准的 20% 来源分组上通过最小化 NLL 拟合，并在其余 80% 划分（87,334 条请求）上评估，同时在 `ToolRet` 与 `BRIGHT` 上验证 Top-10 排序保持不变。
 
-## RTX 4090 推理延迟
-
-本地测量使用单张 NVIDIA RTX 4090、BF16、SDPA、Hugging Face 原生推理、
-Transformers 5.14.1 和 flash-linear-attention 0.4.2。每个请求包含 289 个输入 token
-和三个字段（选择、是非、评分），在一次前向计算中完成，并应用对应 checkpoint 的温度。
-
-| **模型** | **平均值** | **中位数 / P50** | **P95** |
-| -------------------- | --------- | ---------------- | --------- |
-| Jev | 109.70 ms | 106.30 ms | 146.70 ms |
-| Intern-Decision-0.8B | 33.98 ms | 33.44 ms | 37.50 ms |
-| Intern-Decision-2B | 33.28 ms | 33.15 ms | 33.55 ms |
-| Intern-Decision-4B | 44.16 ms | 44.03 ms | 44.60 ms |
-
-## 已知分布校准基准
-
-随仓库提供的 [96 条基准](benchmarks/known-distribution-pilot-v1/README.md)
-是一个小规模校准 pilot，包含六个类别、24 个问题族和 48 组成对设置。
-问题询问随机结果；精确参考分布与模型输入分开保存。
-该基准仅用于评测，不得使用其参考答案训练模型或拟合温度。
-
-### 评测结果
-
-三种设置均获得 **96/96 条有效预测**，每个类别包含 16 条。
-Intern-Decision-4B 使用最终 checkpoint 和固定的 XTuner 后端评测。
-温度 **T=1.992418** 在独立校准划分上拟合，本基准未参与拟合或选择。
-温度校准保留了每条预测的 argmax 标签。Jev 使用 `jev-1.13.0`。
-
-每个单元格为**期望多类别 Brier / 期望 ECE**，越低越好。
-Brier 包含结果本身不可消除的随机性。ECE 使用 10 个等宽区间，优先采用返回的有效
-置信度，否则使用 max(P)；这与上方 Hard 表仅使用 max(P) 的口径不同。
-这些指标根据精确参考分布计算，不是针对采样标签计算的准确率。
-
-| 类别 | Intern-Decision-4B, 未校准 | Intern-Decision-4B, 已校准 | Jev |
-|---|---:|---:|---:|
-| 直接随机性与可能性支持集 | 0.483 / 0.181 | 0.421 / 0.129 | 0.490 / 0.216 |
-| 复合事件与混合分布 | 0.677 / 0.254 | 0.577 / 0.150 | 0.682 / 0.274 |
-| 历史信息、条件概率与隐藏状态 | 0.711 / 0.219 | 0.613 / 0.108 | 0.657 / 0.113 |
-| 日常证据与观测偏差 | 0.701 / 0.328 | 0.575 / 0.210 | 0.603 / 0.114 |
-| 选择性披露与概率谜题 | 0.540 / 0.119 | 0.510 / 0.049 | 0.483 / 0.138 |
-| 序列与组合过程 | 0.656 / 0.180 | 0.605 / 0.058 | 0.657 / 0.116 |
-| **总体（合并计算）** | 0.628 / 0.213 | 0.550 / 0.089 | 0.595 / 0.130 |
-
-校准使总体 Brier 从 **0.628 降至 0.550**，期望 ECE 从 **0.213 降至 0.089**，
-低于 Jev 在本 pilot 上的 **0.595 / 0.130**。
-总体 Brier 对 96 条样本取平均；总体 ECE 合并所有样本重新计算，
-**不是**各类别 ECE 的算术平均。选项顺序变体成对出现，
-因此这是一个小规模诊断研究，不能视为 96 次独立试验。
-
-### 运行评测
-
-使用 Python 3.10+ 对保存的模型/API 预测评分，仅需标准库：
-
-```bash
-python -m src.eval.score_known_distribution \
-  --dataset benchmarks/known-distribution-pilot-v1 \
-  --predictions /path/to/predictions.jsonl \
-  --output outputs/calibration-benchmark
-```
-
-新建输出目录包含 `summary.md`（分类及总体 Brier/ECE）、`metrics.json`
-（完整指标和分桶）以及 `scored.jsonl`（逐条评分）。
-总体 ECE 合并全部样本计算，不是类别 ECE 的均值。
-响应格式、推理示例、公式、验证方法和局限见[评分指南](docs/CALIBRATION_BENCHMARK.md)。
+| 模型 | 默认温度 `T` | 留出集准确率 | 校准前 ECE ↓ | 校准后 ECE ↓ | 校准前 NLL ↓ | 校准后 NLL ↓ | 检索 Top-10 排序保持 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Sage-Decision-1.5-0.8B | 1.153619 | 66.17% | 4.36% | 1.36% | 0.8819 | 0.8750 | 100% (0 变化) |
+| Sage-Decision-1.5-2B | 1.178300 | 72.44% | 4.05% | 1.39% | 0.7557 | 0.7462 | 100% (0 变化) |
+| Sage-Decision-1.5-4B | 1.125386 | 79.84% | 1.88% | 1.21% | 0.5789 | 0.5753 | 100% (0 变化) |
+| **Sage-Decision-1.5-9B** | **1.139244** | **81.48%** | **1.66%** | **0.61%** | **0.5304** | **0.5266** | **100% (0 变化)** |
+| **Sage-Decision-1.5-27B** | **1.134724** | **83.67%** | **1.22%** | **0.94%** | **0.4728** | **0.4691** | **100% (0 变化)** |
 
 ## 安装
 
 模型后端使用 Linux、Python 3.12 和 CUDA。请从仓库根目录执行命令。
-HF、XTuner 和 LMDeploy 应分别创建虚拟环境；HF 和 XTuner 使用不同的已验证 Transformers 版本。
-HF 和 XTuner 使用本地 HF checkpoint 目录，须包含权重、processor、tokenizer、chat template 和 `<decision>` token。
+HF、XTuner 和 LMDeploy 应分别创建虚拟环境。
+HF 和 XTuner 使用本地 HF checkpoint 目录，须包含权重、processor、tokenizer、chat template、`<decision>` token 以及 `config.json` 中的 `sage_decision_attention` 策略字段。
 
 LMDeploy 同时支持 Hugging Face 模型 ID 和包含相同文件的本地 HF checkpoint 目录。使用本地权重时，将 [LMDeploy 服务部署](#lmdeploy-服务部署)命令中的 `internlm/Intern-Decision-4B` 替换为 `/path/to/Intern-Decision-4B`，保留 `--model-name Intern-Decision-4B`，使 API 请求示例继续使用相同的模型名。
 
@@ -196,13 +118,11 @@ source .venv-hf/bin/activate
 python -m pip install -r requirements-inference.txt -r requirements-eval.txt
 ```
 
-该后端直接加载 `Qwen3_5ForConditionalGeneration`，无需导入 XTuner 或加载兼容补丁。
-不要将 `runtime/xtuner` 加入其 `PYTHONPATH`。
-系统需要可用且兼容的 PyTorch CUDA wheel。
+该后端直接加载 `Qwen3_5ForConditionalGeneration`（`torch==2.9.1`、`torchvision==0.24.1`、`transformers==5.14.1`），自动读取 `config.json` 中的 `sage_decision_attention` 启用非因果全注意力策略，无需导入 XTuner 或加载兼容补丁。不要将 `runtime/xtuner` 加入其 `PYTHONPATH`。在 CUDA GPU 上安装 `flash-linear-attention` 与 `causal-conv1d` 可启用融合 Gated DeltaNet 算子（未安装时 Transformers 会自动回退到精确的 PyTorch 参考实现）。
 
-### XTuner 训练与推理
+### XTuner 训练与推理（v1.0）
 
-模型通过 XTuner 和随附的运行时适配执行。上游源码版本已固定；
+v1.0 模型通过 XTuner 和随附的运行时适配执行。上游源码版本已固定；
 本发布目录不内置 XTuner 的第三方源码或数据集。
 
 ```bash
@@ -225,6 +145,24 @@ export XTUNER_PATH="$PWD/third_party/xtuner"
 启动脚本仅在 XTuner 环境中启用。可选扩展可能需要 CUDA 开发工具。
 HF 环境保持独立。不同算子和 BF16 舍入可能造成后端间的概率差异，
 不能假定两个后端逐位一致。
+
+### XTuner 训练与推理（v1.5）
+
+Sage-Decision-1.5 训练与 XTuner 推理使用独立的依赖清单（`requirements-xtuner-v1.5.txt`），基于 PyTorch 2.9.1（CUDA 12.8）、Transformers 5.2+、FlashAttention 与 XTuner：
+
+```bash
+python3.12 -m venv .venv-xtuner-v15
+source .venv-xtuner-v15/bin/activate
+python -m pip install torch==2.9.1 torchvision==0.24.1 \
+  --index-url https://download.pytorch.org/whl/cu128
+python -m pip install -r requirements-xtuner-v1.5.txt -r requirements-eval.txt
+mkdir -p third_party
+git clone https://github.com/InternLM/xtuner.git third_party/xtuner
+python -m pip install --no-deps -e third_party/xtuner
+# 按本机 Torch/CUDA 工具链安装 FlashAttention-3（或 flash-attn）与 causal-conv1d。
+python -m pip install causal-conv1d --no-build-isolation
+export XTUNER_PATH="$PWD/third_party/xtuner"
+```
 
 ### LMDeploy
 
@@ -326,7 +264,13 @@ bash scripts/train.sh
 ```
 
 `configs/training/qwen35.py` 从基础 checkpoint 读取架构维度，
-支持 Qwen3.5 的 0.8B、2B、4B 和 9B dense 版本。
+支持 Qwen3.5 的 0.8B、2B、4B 和 9B dense 版本（v1.0 因果训练）。如需运行 **v1.5** 训练（支持 Qwen3.5 / Qwen3.8 的 0.8B、2B、4B、9B 和 27B dense、`noncausal_full_attention`、1,203 扩展码本以及导出时自动写入 `config.json` 的 `sage_decision_attention`），请在 `.venv-xtuner-v15` 环境中使用 `configs/training/qwen35_v15.py`：
+
+```bash
+export TRAIN_CONFIG=configs/training/qwen35_v15.py
+export ATTENTION_MODE=noncausal_full_attention
+bash scripts/train.sh
+```
 启动脚本记录用户选择的配置和哈希，在用户提供的记录上训练，并仅保存最终 HF checkpoint。
 脚本不会自动恢复此前运行；运行时 tokenization 会拒绝无效或超长记录。
 `training-config.json` 与 HF checkpoint 的 `config.json` 分开保存。

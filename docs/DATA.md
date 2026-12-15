@@ -63,8 +63,11 @@ messages as training records.
 `choice` labels follow the insertion order of `criteria`; the compiler maps
 them to `A`, `B`, … without changing their meaning. `score` list labels are
 strings `"0"`, `"1"`, … . `noul` always orders labels as `no`, `yes`.
-The runtime has 62 single-token candidate symbols. The HTTP interface accepts
-1–16 fields per request; do not mistake that service limit for a dataset split.
+The runtime codebook supports up to **1,203** single-token candidate symbols
+(62 ASCII symbols `A`–`Z`, `a`–`z`, `0`–`9` followed by 1,141 existing
+single-token CJK characters; v1.0 checkpoints use the first 62 ASCII symbols).
+The HTTP interface accepts 1–16 fields per request; do not mistake that service
+limit for a dataset split.
 
 问题和选项顺序必须保持不变。`targets` 只提供监督标签；ID、来源、标准答案、解释和
 `gold_probs` 不会作为模型证据。训练使用硬标签，不使用软概率目标。

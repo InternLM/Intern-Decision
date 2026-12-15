@@ -14,11 +14,14 @@ from xtuner.v1.datasets.sft_tokenize_fn.openai import OpenaiTokenizeFunction
 # Compatibility exports for existing training/evaluation callers.
 from src.inputs.schema import (  # noqa: F401
     ANSWER_SYMBOLS,
+    CODEBOOK_CAPACITY,
     DECISION_TOKEN,
+    OPTION_TOKEN,
     SYSTEM_PROMPT,
     CompiledExample,
     _answer_value,
     _options,
+    build_codebook,
     compile_row,
 )
 
@@ -79,13 +82,15 @@ def _mask_labels(item: DataItem | QwenVL3DataItem, marker_id: int, target_ids: l
 class MaskedOpenaiTokenizeFunction(OpenaiTokenizeFunction):
     def __init__(self, tokenizer, *args, **kwargs):
         self.length_limit = kwargs.pop("max_length", None)
-        tokenizer.add_special_tokens({"additional_special_tokens": [DECISION_TOKEN]})
+        self.capacity = int(kwargs.pop("capacity", CODEBOOK_CAPACITY))
+        self.symbols, self.code_ids = build_codebook(tokenizer, self.capacity)
+        tokenizer.add_special_tokens({"additional_special_tokens": [DECISION_TOKEN, OPTION_TOKEN]})
         self.decision_token_id = tokenizer.convert_tokens_to_ids(DECISION_TOKEN)
         super().__init__(tokenizer, *args, max_length=None, **kwargs)
 
     def __call__(self, item: dict | list, include_targets=True, **kwargs):
         raw = item if isinstance(item, dict) else {"questions": {}, "state": item}
-        compiled = compile_row(raw, include_targets=include_targets)
+        compiled = compile_row(raw, include_targets=include_targets, answer_symbols=self.symbols)
         target_ids = _target_ids(self.tokenizer, compiled) if include_targets else [-100] * len(compiled.fields)
         tokenized = super().__call__({"messages": compiled.messages}, **kwargs)
         _check_length(tokenized, self.length_limit)
@@ -94,7 +99,7 @@ class MaskedOpenaiTokenizeFunction(OpenaiTokenizeFunction):
     def hash(self):
         return hashlib.sha256(
             (Path(__file__).read_bytes() + Path(__file__).with_name("schema.py").read_bytes())
-            + str(self.length_limit).encode()
+            + f"{self.length_limit}:{self.capacity}".encode()
         ).hexdigest()[:32]
 
 
@@ -102,13 +107,15 @@ class MaskedQwen3VLTokenizeFunction(Qwen3VLTokenizeFunction):
     def __init__(self, tokenizer, *args, **kwargs):
         self.media_root = kwargs.pop("media_root", "")
         self.length_limit = kwargs.pop("max_length", None)
-        tokenizer.add_special_tokens({"additional_special_tokens": [DECISION_TOKEN]})
+        self.capacity = int(kwargs.pop("capacity", CODEBOOK_CAPACITY))
+        self.symbols, self.code_ids = build_codebook(tokenizer, self.capacity)
+        tokenizer.add_special_tokens({"additional_special_tokens": [DECISION_TOKEN, OPTION_TOKEN]})
         self.decision_token_id = tokenizer.convert_tokens_to_ids(DECISION_TOKEN)
         super().__init__(tokenizer, *args, max_length=None, **kwargs)
 
     def __call__(self, item: dict, media_root: str = "", include_targets=True, **kwargs):
         media_root = media_root or self.media_root
-        compiled = compile_row(item, include_targets=include_targets)
+        compiled = compile_row(item, include_targets=include_targets, answer_symbols=self.symbols)
         target_ids = _target_ids(self.tokenizer, compiled) if include_targets else [-100] * len(compiled.fields)
         _attach_image_sizes(compiled.messages, media_root)
         tokenized = super().__call__({"messages": compiled.messages}, media_root=media_root, **kwargs)
@@ -132,7 +139,7 @@ class MaskedQwen3VLTokenizeFunction(Qwen3VLTokenizeFunction):
     def hash(self):
         return hashlib.sha256(
             (Path(__file__).read_bytes() + Path(__file__).with_name("schema.py").read_bytes())
-            + f"{self.length_limit}:{self.media_root}:{self.image_processor.size}".encode()
+            + f"{self.length_limit}:{self.capacity}:{self.media_root}:{self.image_processor.size}".encode()
         ).hexdigest()[:32]
 
 
@@ -147,6 +154,7 @@ class MaskedOpenaiTokenizeFunctionConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
     chat_template: str = "qwen3.5-vl"
     max_length: int | None = None
+    capacity: int = CODEBOOK_CAPACITY
     hash: str | None = None
 
     def build(self, tokenizer, tokenizer_hash=None, anno_name=None, **kwargs):
@@ -154,6 +162,7 @@ class MaskedOpenaiTokenizeFunctionConfig(BaseModel):
             tokenizer,
             chat_template=self.chat_template,
             max_length=self.max_length,
+            capacity=self.capacity,
             hash=self.hash,
             tokenizer_hash=tokenizer_hash,
         )
@@ -165,6 +174,7 @@ class MaskedQwen3VLTokenizeFnConfig(BaseModel):
     processor_path: str
     media_root: str = ""
     max_length: int | None = None
+    capacity: int = CODEBOOK_CAPACITY
     llm_pack_weight: float = 1.0
     visual_pack_weight: float = 0.0
     max_pixels: int | None = None
@@ -180,6 +190,7 @@ class MaskedQwen3VLTokenizeFnConfig(BaseModel):
             anno_name=anno_name or "dataset.jsonl",
             chat_template=self.chat_template,
             max_length=self.max_length,
+            capacity=self.capacity,
             llm_pack_weight=self.llm_pack_weight,
             visual_pack_weight=self.visual_pack_weight,
             max_pixels=self.max_pixels,

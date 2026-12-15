@@ -31,7 +31,8 @@ class InferenceConfig(BaseModel):
     processor_path: str | None = None
     media_root: str = ""
     calibration_path: str | None = None
-    max_length: int = Field(default=8192, ge=1)
+    max_length: int = Field(default=32768, ge=1)
+    max_pixels: int | None = Field(default=None, ge=1)
     device: str = "cuda"
     dtype: Literal["bfloat16", "float16", "float32"] = "bfloat16"
     attn_implementation: Literal["sdpa", "eager", "flash_attention_2"] = "sdpa"

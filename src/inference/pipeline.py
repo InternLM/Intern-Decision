@@ -12,10 +12,10 @@ from pathlib import Path
 
 from src.inference.temperature import argmax
 from src.inference.thinking import ThinkingError
-from src.inputs.schema import ANSWER_SYMBOLS, compile_row
+from src.inputs.schema import ANSWER_SYMBOLS, CODEBOOK_CAPACITY, compile_row
 
 
-def validate_request(request, allow_images=False):
+def validate_request(request, allow_images=False, answer_symbols=None):
     if not isinstance(request, dict) or "state" not in request:
         raise ValueError("Supply a JSON object containing state and questions.")
     images = request.get("images") or []
@@ -29,6 +29,8 @@ def validate_request(request, allow_images=False):
     questions = request.get("questions")
     if not isinstance(questions, dict) or not 1 <= len(questions) <= 16:
         raise ValueError("Supply 1–16 questions.")
+    symbols = answer_symbols if answer_symbols is not None else ANSWER_SYMBOLS
+    capacity = len(symbols) if answer_symbols is not None else CODEBOOK_CAPACITY
     clean = {}
     for name, question in questions.items():
         if not isinstance(name, str) or not name:
@@ -48,15 +50,18 @@ def validate_request(request, allow_images=False):
                         raise ValueError
                 except (ValueError, TypeError) as exc:
                     raise ValueError("Score option keys must be finite numbers.") from exc
-        if kind != "noul" and not 1 <= len(criteria) <= len(ANSWER_SYMBOLS):
-            raise ValueError(f"Supply 1–{len(ANSWER_SYMBOLS)} options.")
+        if kind != "noul" and not 1 <= len(criteria) <= capacity:
+            raise ValueError(f"Supply 1–{capacity} options.")
         clean[name] = {
             key: copy.deepcopy(question[key]) for key in ("type", "instructions", "criteria") if key in question
         }
     row = {"state": copy.deepcopy(request["state"]), "questions": clean}
     if images:
         row["images"] = list(images)
-    compile_row(row, include_targets=False)
+    if answer_symbols is not None or all(
+        q["type"] == "noul" or len(q["criteria"]) <= len(ANSWER_SYMBOLS) for q in clean.values()
+    ):
+        compile_row(row, include_targets=False, answer_symbols=symbols)
     return row
 
 

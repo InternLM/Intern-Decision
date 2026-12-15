@@ -14,7 +14,7 @@ class DecisionEngine:
         checkpoint,
         processor_path=None,
         media_root="",
-        max_length=8192,
+        max_length=32768,
         calibration_path=None,
         backend="xtuner",
         **backend_options,
@@ -37,6 +37,7 @@ class DecisionEngine:
         self.backend_name = backend
         self.backend = backend_class(checkpoint, processor_path, media_root, max_length, **backend_options)
         self.tokenizer = self.backend.tokenizer
+        self.attention_mode = getattr(self.backend, "attention_mode", "causal")
 
     @classmethod
     def from_config(cls, config):
@@ -47,6 +48,7 @@ class DecisionEngine:
             config.max_length,
             config.calibration_path,
             backend=config.backend,
+            max_pixels=config.max_pixels,
             device=config.device,
             dtype=config.dtype,
             attn_implementation=config.attn_implementation,
@@ -54,15 +56,20 @@ class DecisionEngine:
 
     def predict(self, row):
         compiled, logits, length, inference_ms = self.backend.score(row)
+        symbol_to_id = getattr(self.backend, "symbol_to_id", None)
         answers = {}
         for index, field in enumerate(compiled.fields):
             question = row["questions"][field]
             options = _options(question)
             values = [value for value, _ in options]
-            encoded = [self.tokenizer.encode(s, add_special_tokens=False) for s in compiled.symbols[field]]
-            if any(len(ids) != 1 for ids in encoded):
-                raise ValueError("Candidate symbols must each encode to a single token")
-            probabilities = torch.softmax(logits[index, [ids[0] for ids in encoded]].float(), dim=-1).cpu().tolist()
+            if symbol_to_id is not None:
+                candidate_ids = [symbol_to_id[s] for s in compiled.symbols[field]]
+            else:
+                encoded = [self.tokenizer.encode(s, add_special_tokens=False) for s in compiled.symbols[field]]
+                if any(len(ids) != 1 for ids in encoded):
+                    raise ValueError("Candidate symbols must each encode to a single token")
+                candidate_ids = [ids[0] for ids in encoded]
+            probabilities = torch.softmax(logits[index, candidate_ids].float(), dim=-1).cpu().tolist()
             probs = dict(zip(values, probabilities))
             best = min(values, key=lambda value: (-probs[value], value))
             kind = question["type"]
@@ -79,5 +86,6 @@ class DecisionEngine:
             "answers": answers,
             "usage": {"input_tokens": length, "output_tokens": len(answers)},
             "timing": {"inference_ms": round(inference_ms, 2)},
+            "attention_mode": self.attention_mode,
         }
         return scale_result(result, self.temperature) if self.calibration_path else result

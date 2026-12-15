@@ -1,7 +1,7 @@
 {
   "backend": "hf",
-  "checkpoint": "checkpoints/intern-decision",
-  "max_length": 8192,
+  "checkpoint": "checkpoints/sage-decision-1.5",
+  "max_length": 32768,
   "device": "cuda",
   "dtype": "bfloat16",
   "attn_implementation": "sdpa",
