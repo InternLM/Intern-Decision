@@ -62,7 +62,7 @@
     "src/inference/__main__.py": "1df835034a0d9fd2e6319106e56e197fbdca673a75eb2cc4f9fc9ebdeca92135",
     "src/inference/config.py": "38c8ac26a17f937ed27872dec4d57c66ebc3d758e93a1727c9207d7dd9865be6",
     "src/inference/engine.py": "073951c210a842318558c78c157cba106fdfc711cd54af4d3775c3b79eff139d",
-    "src/inference/hf_backend.py": "1296a0a1e159f41f21429c09a43e2b05920958b1b83bf418cb8f0e186665c845",
+    "src/inference/hf_backend.py": "fb53175029194a335000bd7d6d80c0cbdb89357190fb633267a212fa0a77997c",
     "src/inference/pipeline.py": "c36266d101141ab6c1fdb71621bea1b0e1500ff9ae6b45b7a4062e8b13c7c9ce",
     "src/inference/temperature.py": "e1dee52415b606337d95b1a96793127811e8623ed5a404bfa4bd5111dbd327a9",
     "src/inference/thinking.py": "5af443bc81bec24e528e4962791a85f3253edf386fb192fce002b97f7608381a",
@@ -89,6 +89,7 @@
     "tests/test_benchmark_bundle.py": "08c4ec94ef2777b29a777eb709b4ff88cf656b3a6cc925fe07a82fa826bfd7aa",
     "tests/test_evaluation_workflow.py": "1442844e7e5590efc944204b134bbc5635c92fc160ced0c15293fe69a0436c7e",
     "tests/test_known_distribution.py": "b6f43d887fb5240549df9bdce599acc80bba1452097885a3553047a109ef1d20",
+    "tests/test_pil_adapter.py": "53d9077a8715c62a6bb3398fa402e94d150e8357e6dfdec772b3046ec489bb6c",
     "tests/test_release.py": "10fb0570388b5e617a639aeb681f7c5c3557493909191a35c45cc2bcb6970713"
   }
 }

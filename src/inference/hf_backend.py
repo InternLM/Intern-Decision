@@ -27,10 +27,16 @@ class _PilImageProcessorAdapter:
     def __call__(self, text, images, return_tensors="pt", padding=False):
         img_inputs = self.image_processor(images=images, return_tensors=return_tensors)
         merge_length = self.image_processor.merge_size**2
-        rendered = text[0]
-        for grid in img_inputs["image_grid_thw"]:
+        # Expand each original placeholder once, without matching inserted image tokens.
+        parts = text[0].split(self.image_token)
+        grids = img_inputs["image_grid_thw"]
+        if len(parts) - 1 != len(grids):
+            raise ValueError(f"Found {len(parts) - 1} image placeholders for {len(grids)} images")
+        chunks = [parts[0]]
+        for grid, suffix in zip(grids, parts[1:]):
             num_tokens = int(grid.prod().item()) // merge_length
-            rendered = rendered.replace(self.image_token, self.image_token * num_tokens, 1)
+            chunks.extend((self.image_token * num_tokens, suffix))
+        rendered = "".join(chunks)
         batch = self.tokenizer(rendered, add_special_tokens=False, return_tensors=return_tensors)
         batch["mm_token_type_ids"] = (batch["input_ids"] == self.image_token_id).int()
         batch.update(img_inputs)
